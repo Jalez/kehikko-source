@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { PACKAGE_VERSION, toolEffect } from 'kehikot-module-protocol'
+import { DOOR_PROJECT_SAYS, PACKAGE_VERSION, toolEffect } from 'kehikot-module-protocol'
 import { doorsHandler, resolveDoorProject } from 'kehikot-module-protocol/serve'
 
 import { BUILD, TICKET, answer, setHostAsk, setHostResolve } from '../doors.ts'
@@ -407,7 +407,7 @@ describe('the host holds the folder (protocol 1.4.0)', () => {
     expect((await get('/api/source', { projectPath: root, path: 'a.ts' }))?.status).toBe(400)
     const refused = await shown(root)
     expect(refused.isError).toBe(true)
-    expect(refused.text).toBe(`${root} is not a project open in Kehikot.`)
+    expect(refused.text).toBe(DOOR_PROJECT_SAYS.noHost(root))
     expect(refused.text).not.toContain('const a = 1')
   })
 
