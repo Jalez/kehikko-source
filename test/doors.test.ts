@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -9,6 +10,8 @@ import { doorsHandler, resolveDoorProject } from 'kehikot-module-protocol/serve'
 import { BUILD, TICKET, answer, setHostAsk, setHostResolve } from '../doors.ts'
 import { forgetKnown } from '../file/confine.ts'
 import { MANIFEST } from '../manifest.ts'
+
+const { journey, runJourneys } = journeys('doors.test.ts.feature')
 
 /**
  * The doors, including the ones that are not there.
@@ -272,15 +275,17 @@ describe('/mcp', () => {
     }
   })
 
-  test('an agent is not shown a file the page would not be', async () => {
+  journey('an agent asks for a withheld file', 'the viewer refuses disclosure', async function* () {
     writeFileSync(join(scratch, '.env'), 'TOKEN=THE-CONTENTS\n')
     const { text } = await shown({ projectPath: root, path: '.env' })
+    yield
     expect(text).toContain('does not show that file')
     expect(text).not.toContain('THE-CONTENTS')
   })
 
-  test('shown returns the file with real line numbers', async () => {
+  journey('an agent asks what is shown', 'the response includes actual line numbers', async function* () {
     const text = said((await rpc('tools/call', { name: 'shown', arguments: { projectPath: root, path: 'a.ts' } })))
+    yield
     expect(text).toContain('1 const a = 1')
     expect(text).toContain('2 const b = 2')
   })
@@ -470,3 +475,5 @@ describe('the host holds the folder (protocol 1.4.0)', () => {
     expect((await get('/api/source', { projectPath: '/', path: 'a.ts' }))?.status).toBe(400)
   })
 })
+
+runJourneys()

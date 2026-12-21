@@ -1,9 +1,12 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
 import { FIND_MARK_ATTRIBUTE, pageFind } from 'kehikot-module-protocol/client'
 
 import { Code } from '../src/view/code.tsx'
 import { room } from '../src/view/room.ts'
+
+const { journey, runJourneys } = journeys('find.test.tsx.feature')
 
 /**
  * Find (protocol 2.69.0). Every line of the file is in the document (`code.tsx` says why it is not
@@ -27,9 +30,10 @@ const marks = (root: Element) => [...root.querySelectorAll(`mark[${FIND_MARK_ATT
 const words = { caseSensitive: false, wholeWord: true }
 
 describe('find in the file', () => {
-  test('marks and counts the matches in the code, and moves between them', () => {
+  journey('I search the file', 'matches are counted and navigable', function* () {
     const root = file()
     const search = pageFind(() => {}, { root, visible: () => true, highlights: false })
+    yield
     expect(search.run('const', words, 'first')).toEqual({ total: 3, current: 1 })
     expect(marks(root)).toHaveLength(3)
     expect(search.run('const', words, 'next')).toEqual({ total: 3, current: 2 })
@@ -57,3 +61,5 @@ describe('find in the file', () => {
     expect(root.innerHTML).toBe(before)
   })
 })
+
+runJourneys()
