@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
@@ -8,6 +9,8 @@ import { App } from '../src/app.tsx'
 import { Code } from '../src/view/code.tsx'
 import { room } from '../src/view/room.ts'
 import { Binary, EmptyFile, Folder, NoPassage, Trouble } from '../src/view/screens.tsx'
+
+const { journey, runJourneys } = journeys('render.test.tsx.feature')
 
 /**
  * What is actually on screen, in the real components.
@@ -39,9 +42,10 @@ describe('the screens are different sentences', () => {
     cleanup()
   })
 
-  test('a binary file says how big it is and hedges the guess', () => {
+  journey('I open a binary file', 'I see its size', function* () {
     render(<Binary size={2_400_000} looks="an image" />)
     const text = screen.getByTestId('binary').textContent ?? ''
+    yield
     expect(text).toContain('Not text')
     expect(text).toContain('2.3 MB')
     expect(text).toContain('looks like an image')
@@ -118,10 +122,11 @@ describe('the code', () => {
     cleanup()
   })
 
-  test('a marked range marks its line and only its line', () => {
+  journey('I select a range', 'only its line is marked', function* () {
     const from = text.indexOf('const b')
     render(<Code text={text} language="typescript" firstLine={1} mark={{ from, to: from + 11 }} room={PANE} />)
     const marked = screen.getAllByTestId('line').filter((line) => line.dataset.marked === 'yes')
+    yield
     expect(marked).toHaveLength(1)
     expect(marked[0]!.dataset.line).toBe('2')
     cleanup()
@@ -148,8 +153,9 @@ describe('the code', () => {
     cleanup()
   })
 
-  test('syntax colouring happens, and unknown languages simply do not get any', () => {
+  journey('I open source code', 'recognized languages receive syntax highlighting', function* () {
     render(<Code text={text} language="typescript" firstLine={1} mark={null} room={NARROW} />)
+    yield
     expect(document.querySelectorAll('[class*="hljs-"]').length).toBeGreaterThan(0)
     cleanup()
 
@@ -251,9 +257,10 @@ describe('the not-ready moments, each as the one shared cover', () => {
     expect(asked).toHaveLength(0)
   })
 
-  test('a passage is read once, by a relative path, however often the host repeats it', async () => {
+  journey('I point the canvas at a passage', 'the viewer reads the project-relative path', async function* () {
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p', passage })
+    yield
     expect(cover()).toBeNull()
     expect(asked).toEqual(['/api/source?projectPath=%2Ftmp%2Fp&path=%2Ftmp%2Fp%2Fa.ts'])
     /* The host rebroadcasts a fresh, identical passage object every couple of seconds. */
@@ -262,10 +269,11 @@ describe('the not-ready moments, each as the one shared cover', () => {
     expect(asked).toHaveLength(1)
   })
 
-  test('its own server not answering says so, and Try again asks for the same file again', async () => {
+  journey('I retry after losing the server', 'the viewer reads again', async function* () {
     down = true
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p', passage })
+    yield
     expect(cover()?.getAttribute('data-cover')).toBe('down')
     expect(document.body.textContent).toContain('File Viewer’s own server is not answering.')
     /* Not the red sentence: nothing is wrong with the file, and nothing has been said about it. */
@@ -438,9 +446,10 @@ describe('the not-ready moments, each as the one shared cover', () => {
       expect(asked.filter((url) => url.includes('3_methods.tex'))).toHaveLength(1)
     })
 
-    test('keep: a pointed file no picked part has is drawn all the same, its name as ever', async () => {
+    journey('I pick a part without the pointed file', 'the file stays visible', async function* () {
       render(<App />)
       await greet({ epic: 'thesis', project: 'p', projectPath: '/tmp/p', passage: pointed, parts: parts('results') })
+      yield
       expect(screen.getByTestId('scroller').textContent).toContain('const a = 1')
       expect(name().className).not.toContain('text-muted-foreground')
       expect(about()).toBe(false)
@@ -464,3 +473,5 @@ describe('the not-ready moments, each as the one shared cover', () => {
     expect(screen.getByTestId('trouble').textContent).toBe('There is nothing there to show inside this project.')
   })
 })
+
+runJourneys()

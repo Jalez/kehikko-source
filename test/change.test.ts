@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,6 +16,8 @@ import {
   type Ran,
   type Runner,
 } from '../file/change.ts'
+
+const { journey, runJourneys } = journeys('change.test.ts.feature')
 
 /**
  * A change's file, read out of a commit (1.2.0, protocol 2.13.0). The CLIs are
@@ -128,8 +131,9 @@ describe('reading a change’s file', () => {
     ])
   })
 
-  test('GitLab: diff_refs, the host its URL names, and a short ref finds its project from the checkout', async () => {
+  journey('I open a GitLab change', 'the viewer uses the merge request revisions', async function* () {
     const read = await changeFile(asked({ change: '!7', url: 'https://git.example.org/g/p/-/merge_requests/7', side: 'old' }))
+    yield
     expect(read.ok && read.commit).toBe(BASE)
     expect(ran[0]).toEqual({ cmd: 'glab', args: ['api', 'projects/g%2Fp/merge_requests/7'], env: { GITLAB_HOST: 'git.example.org' } })
     ran = []
@@ -137,9 +141,10 @@ describe('reading a change’s file', () => {
     expect(ran[0]?.args).toEqual(['api', 'projects/:id/merge_requests/8'])
   })
 
-  test('a commit the checkout lacks is read from the forge, one file, raw', async () => {
+  journey('I open a commit missing locally', 'the file comes from the forge', async function* () {
     answers = (cmd) => (cmd === 'git' ? no('fatal: bad object') : okText(FILE))
     const gh = await changeFile(asked({ commit: HEAD, path: 'src/a b.ts' }))
+    yield
     expect(gh.ok).toBe(true)
     expect(ran[1]).toMatchObject({
       cmd: 'gh',
@@ -208,3 +213,5 @@ describe('the page’s door', () => {
     expect(await answer('POST', '/api/change', new URLSearchParams(), {}, TICKET)).toMatchObject({ status: 404 })
   })
 })
+
+runJourneys()

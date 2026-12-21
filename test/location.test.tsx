@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
@@ -5,6 +6,8 @@ import { resetServerStanding } from 'kehikot-module-protocol/client'
 
 import { App } from '../src/app.tsx'
 import { changeHeader, commentAt, rowsIn, targetFrom } from '../src/live/change.ts'
+
+const { journey, runJourneys } = journeys('location.test.tsx.feature')
 
 /**
  * Following a code location (protocol 2.13.0): the file as the change has it,
@@ -117,10 +120,11 @@ describe('the page, framed', () => {
     document.documentElement.className = ''
   })
 
-  test('a location opens the change’s file at its commit, tints the lines and says where', async () => {
+  journey('I follow a review location', 'the viewer opens the file at that commit', async function* () {
     render(<App />)
     await greet({ selection: ['gl!123'], location: { ...shared, endLine: 4 } })
     await settle()
+    yield
     expect(asked.at(-1)).toBe('/api/change?projectPath=%2Ftmp%2Fp&change=gl%21123&path=src%2Fapp.ts&side=new&line=3&endLine=4&commit=abc1234')
     expect(screen.getByTestId('name').textContent).toBe('gl!123 · src/app.ts:3-4 at abc1234')
     const tinted = screen.getAllByTestId('line').filter((line) => line.dataset.tinted === 'yes')
@@ -154,7 +158,7 @@ describe('the page, framed', () => {
     }
   })
 
-  test('right-click on a line offers "Comment on this line", which sends a comment location at the commit read', async () => {
+  journey('I right-click a line in a change', 'I can request a comment there', async function* () {
     render(<App />)
     await greet({ selection: ['gl!123'], location: shared })
     await settle()
@@ -166,6 +170,7 @@ describe('the page, framed', () => {
       await new Promise((resolve) => setTimeout(resolve, 30))
     })
     const sent = requests.find((one) => one.method === 'location.set')
+    yield
     expect(sent?.params).toEqual({
       location: { change: 'gl!123', path: 'src/app.ts', line: 2, side: 'new', commit: 'abc1234def5678' },
       intent: 'comment',
@@ -173,7 +178,7 @@ describe('the page, framed', () => {
     expect(screen.queryByTestId('line-menu')).toBeNull()
   })
 
-  test('a comment the host does not take says why', async () => {
+  journey('the host declines my comment request', 'I see its reason', async function* () {
     answerLocate = { outcome: 'not-selected', why: 'gl!123 is not picked out.' }
     render(<App />)
     await greet({ selection: ['gl!123'], location: shared })
@@ -184,6 +189,7 @@ describe('the page, framed', () => {
       fireEvent.click(screen.getByRole('menuitem'))
       await new Promise((resolve) => setTimeout(resolve, 30))
     })
+    yield
     expect(screen.getByTestId('notice').textContent).toBe('gl!123 is not picked out.')
   })
 
@@ -210,3 +216,5 @@ describe('the page, framed', () => {
     expect(screen.getByTestId('name').textContent).toBe('!7 · src/app.ts at abc1234')
   })
 })
+
+runJourneys()
